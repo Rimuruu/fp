@@ -9,6 +9,15 @@
 
 namespace fs = std::filesystem;
 
+bool fp::safe_copy(void *dest, std::size_t dest_size, const void *src, std::size_t count) {
+    if (count == 0)
+        return true;
+    if (dest == nullptr || src == nullptr || count > dest_size)
+        return false;
+    std::memcpy(dest, src, count);
+    return true;
+}
+
 fp::file_pack::file_pack(std::string file_path, std::string file_name, uint32_t offset)
 {
     std::cout << "[file_pack] opening: " << file_path << std::endl;
@@ -39,15 +48,15 @@ char* fp::file_pack::serialize(uint32_t* count){
     char* buffer = new char[bsize];
     uint32_t offset = 0;
 
-    memcpy_s(buffer,bsize,&this->hash,sizeof(uint32_t));
+    safe_copy(buffer,bsize,&this->hash,sizeof(uint32_t));
     offset += sizeof(uint32_t);
-    memcpy_s(buffer+offset,bsize-offset,&this->size,sizeof(uint32_t));
+    safe_copy(buffer+offset,bsize-offset,&this->size,sizeof(uint32_t));
     offset += sizeof(uint32_t);
-    memcpy_s(buffer+offset,bsize-offset,&this->offset,sizeof(uint32_t));
+    safe_copy(buffer+offset,bsize-offset,&this->offset,sizeof(uint32_t));
     offset += sizeof(uint32_t);
-    memcpy_s(buffer+offset,bsize-offset,&fs,sizeof(uint32_t));
+    safe_copy(buffer+offset,bsize-offset,&fs,sizeof(uint32_t));
     offset += sizeof(uint32_t);
-    memcpy_s(buffer+offset,bsize-offset,this->file_name.c_str(),fs);
+    safe_copy(buffer+offset,bsize-offset,this->file_name.c_str(),fs);
 
     *count = bsize;   // FIX: tell the caller how many bytes to write
 
