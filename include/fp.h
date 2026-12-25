@@ -9,7 +9,10 @@
 
 namespace fp {
 
+
+
 bool safe_copy(void *dest, std::size_t dest_size, const void *src, std::size_t count);
+bool copy_bytes(std::ifstream &in, std::ofstream &out, std::uint32_t n) ;
 
 constexpr std::uint32_t Fnv1a32(std::string_view s) {
     std::uint32_t h = 2166136261u;       // offset basis (0x811C9DC5)

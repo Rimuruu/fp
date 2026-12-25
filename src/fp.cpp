@@ -18,6 +18,22 @@ bool fp::safe_copy(void *dest, std::size_t dest_size, const void *src, std::size
     return true;
 }
 
+bool fp::copy_bytes(std::ifstream &in, std::ofstream &out, std::uint32_t n) {
+    char buffer[4096];
+
+    while (n > 0) {
+        std::streamsize chunk = static_cast<std::streamsize>(
+            std::min<std::uint32_t>(n, sizeof(buffer)));
+
+        if (!in.read(buffer, chunk))
+            return false;    // input ended too early
+        if (!out.write(buffer, chunk))
+            return false;    // write error
+        n -= chunk;
+    }
+    return true;
+}
+
 fp::file_pack::file_pack(std::string file_path, std::string file_name, uint32_t offset)
 {
     std::cout << "[file_pack] opening: " << file_path << std::endl;
@@ -120,14 +136,13 @@ void fp::write_pack(std::string folder_path, std::string output_path)
         fr.seekg(0, fr.end);
         uint32_t fr_size = fr.tellg();
         fr.seekg(0, fr.beg);
-        char* buffer = new char[fr_size];
-        fr.read(buffer, fr_size);
+
+        fp::copy_bytes(fr, file, fr_size);
         std::cout << "[data] " << fp_temp.file_name
                   << " expected=" << fp_temp.size
                   << " read=" << fr.gcount()
                   << " position=" << file.tellp() << std::endl;
-        file.write(buffer, fr_size);
-        delete[] buffer;
+
     }
 
     file.close();
