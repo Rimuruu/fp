@@ -42,7 +42,7 @@ void print_hex(const void *ptr, std::size_t size) {
 
 int test_file(cxxopts::ParseResult args, cxxopts::Options options)
 {
-    if (!args.count("input") || !args.count("test"))
+    if (!args.count("input") || !args.count("asset"))
     {
         std::cerr << "input and test asset required\n"
                   << options.help() << '\n';
