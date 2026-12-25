@@ -227,6 +227,7 @@ void fp::pack::free_fp(uint32_t hash){
     shared_file_pack fp = it->second;
     if(fp->cached){
         delete[] fp->cached;
+        fp->cached = nullptr;
     }
 
 }
