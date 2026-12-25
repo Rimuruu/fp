@@ -3,6 +3,7 @@
 #include "cxxopts.hpp"
 #include <filesystem>
 #include "fp.h"
+#include <iomanip>
 
 namespace fs = std::filesystem;
 
