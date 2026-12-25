@@ -55,7 +55,7 @@ int test_file(cxxopts::ParseResult args, cxxopts::Options options)
     uint32_t hash = fp::Fnv1a32(asset.string());
     fp::shared_file_pack fp = test_pack.get_fp(hash);
 
-    print_hex(fp->cached,fp->size);
+    if(fp) print_hex(fp->cached,fp->size);
 
     
     return 0;
