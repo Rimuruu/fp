@@ -34,8 +34,8 @@ fp::file_pack::file_pack(std::string file_path, std::string file_name, uint32_t 
 }
 
 char* fp::file_pack::serialize(uint32_t* count){
-    size_t fs = this->file_name.size();
-    uint32_t bsize = sizeof(uint32_t)*3+ sizeof(size_t) + fs;
+    uint32_t fs = this->file_name.size();
+    uint32_t bsize = sizeof(uint32_t)*4 + fs;
     char* buffer = new char[bsize];
     uint32_t offset = 0;
 
@@ -45,8 +45,8 @@ char* fp::file_pack::serialize(uint32_t* count){
     offset += sizeof(uint32_t);
     memcpy_s(buffer+offset,bsize-offset,&this->offset,sizeof(uint32_t));
     offset += sizeof(uint32_t);
-    memcpy_s(buffer+offset,bsize-offset,&fs,sizeof(size_t));
-    offset += sizeof(size_t);
+    memcpy_s(buffer+offset,bsize-offset,&fs,sizeof(uint32_t));
+    offset += sizeof(uint32_t);
     memcpy_s(buffer+offset,bsize-offset,this->file_name.c_str(),fs);
 
     *count = bsize;   // FIX: tell the caller how many bytes to write
@@ -163,8 +163,8 @@ fp::pack::pack(std::string path): path(path){
         std::cout << "[pack] file with offset " << fp_tmp->offset << std::endl;
 
 
-        size_t file_name_size = 0;
-        file.read(reinterpret_cast<char *>(&file_name_size),sizeof(size_t));
+        uint32_t file_name_size = 0;
+        file.read(reinterpret_cast<char *>(&file_name_size),sizeof(uint32_t));
         if(!file)
             throw std::runtime_error("error while reading file: " + path);
         std::cout << "[pack] file with file name size " << file_name_size << std::endl;
