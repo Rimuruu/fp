@@ -171,6 +171,7 @@ fp::pack::pack(std::string path): path(path){
     if(!file)
         throw std::runtime_error("error while reading file: " + path);
     std::cout << "[pack] file has " << this->size << " asset(s) " << std::endl;
+    this->file_packs.reserve(this->size);
     for (size_t i = 0; i < this->size; i++)
     {
         shared_file_pack fp_tmp =std::make_shared<file_pack>();
