@@ -35,13 +35,19 @@ fp::file_pack::file_pack(std::string file_path, std::string file_name, uint32_t 
 
 char* fp::file_pack::serialize(uint32_t* count){
     size_t fs = this->file_name.size();
-    uint32_t bsize = sizeof(uint32_t)*3 + fs;
+    uint32_t bsize = sizeof(uint32_t)*3+ sizeof(size_t) + fs;
     char* buffer = new char[bsize];
+    uint32_t offset = 0;
 
     memcpy_s(buffer,bsize,&this->hash,sizeof(uint32_t));
-    memcpy_s(buffer+sizeof(uint32_t),bsize,&this->size,sizeof(uint32_t));
-    memcpy_s(buffer+sizeof(uint32_t)*2,bsize,&this->offset,sizeof(uint32_t));
-    memcpy_s(buffer+sizeof(uint32_t)*3,bsize,this->file_name.c_str(),fs);
+    offset += sizeof(uint32_t);
+    memcpy_s(buffer+offset,bsize-offset,&this->size,sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+    memcpy_s(buffer+offset,bsize-offset,&this->offset,sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+    memcpy_s(buffer+offset,bsize-offset,&fs,sizeof(size_t));
+    offset += sizeof(size_t);
+    memcpy_s(buffer+offset,bsize-offset,this->file_name.c_str(),fs);
 
     *count = bsize;   // FIX: tell the caller how many bytes to write
 
@@ -50,15 +56,7 @@ char* fp::file_pack::serialize(uint32_t* count){
     return buffer;
 }
 
-void fp::pack::cache_file_pack(fp::shared_file_pack f)
-{
-}
-void fp::pack::pop_file_pack()
-{
-}
-void fp::pack::free_cache()
-{
-}
+
 
 void fp::write_pack(std::string folder_path, std::string output_path)
 {
@@ -125,4 +123,110 @@ void fp::write_pack(std::string folder_path, std::string output_path)
 
     file.close();
     std::cout << "[write_pack] " << (file.fail() ? "FAILED" : "done") << std::endl;
+}
+
+
+
+fp::pack::pack(std::string path): path(path){
+
+    std::ifstream file(path, std::ios::binary);
+    uint32_t start_offset = 0;
+    if (!file)
+        throw std::runtime_error("error while reading file: " + path);
+    file.seekg(0, file.end);
+    uint32_t size = file.tellg();
+    std::cout << "[pack] file is " << size << " byte(s) " << std::endl;
+    file.seekg(0, file.beg);
+    if(size == 0)
+        throw std::runtime_error("error while reading file: " + path);
+    
+    file.read(reinterpret_cast<char *>(&this->size),sizeof(uint32_t));
+    if(!file)
+        throw std::runtime_error("error while reading file: " + path);
+    std::cout << "[pack] file has " << this->size << " asset(s) " << std::endl;
+    for (size_t i = 0; i < this->size; i++)
+    {
+        shared_file_pack fp_tmp =std::make_shared<file_pack>();
+        file.read(reinterpret_cast<char *>(&fp_tmp->hash),sizeof(uint32_t));
+        if(!file)
+            throw std::runtime_error("error while reading file: " + path);
+        std::cout << "[pack] file with hash " << fp_tmp->hash << std::endl;
+
+        file.read(reinterpret_cast<char *>(&fp_tmp->size),sizeof(uint32_t));
+        if(!file)
+            throw std::runtime_error("error while reading file: " + path);
+        std::cout << "[pack] file with size " << fp_tmp->size << std::endl;
+
+        file.read(reinterpret_cast<char *>(&fp_tmp->offset),sizeof(uint32_t));
+        if(!file)
+            throw std::runtime_error("error while reading file: " + path);
+        std::cout << "[pack] file with offset " << fp_tmp->offset << std::endl;
+
+
+        size_t file_name_size = 0;
+        file.read(reinterpret_cast<char *>(&file_name_size),sizeof(size_t));
+        if(!file)
+            throw std::runtime_error("error while reading file: " + path);
+        std::cout << "[pack] file with file name size " << file_name_size << std::endl;
+
+        char * file_name = new char[file_name_size+1]; 
+
+        file.read(reinterpret_cast<char *>(file_name),file_name_size);
+        file_name[file_name_size] = '\0';
+        if(!file)
+            throw std::runtime_error("error while reading file: " + path);
+        std::cout << "[pack] file with filename " << file_name << std::endl;
+
+        fp_tmp->file_name = std::string(file_name);
+        delete[] file_name;
+
+        this->file_packs.emplace(fp_tmp->hash,fp_tmp);
+        
+        
+    }
+    this->start_offset = file.tellg();
+    std::cout << "[pack] files start at offset " << this->start_offset  << std::endl;
+    file.close();
+
+
+
+
+}
+
+fp::shared_file_pack fp::pack::get_fp(uint32_t hash){
+    char* data = nullptr;
+    auto it = this->file_packs.find(hash);
+    if(it == this->file_packs.end()){
+        return nullptr;
+    }
+
+    shared_file_pack fp = it->second;
+
+    if(fp->cached){
+        return fp;
+    }
+
+    data = new char[fp->size];
+    std::ifstream file(this->path, std::ios::binary);
+    if(!file){
+        throw std::runtime_error("error while reading file: " + this->path);
+    }
+    file.seekg(this->start_offset,file.beg);
+    file.read(data,fp->size);
+
+    file.close();
+    fp->cached = data;
+    return fp;
+
+}
+void fp::pack::free_fp(uint32_t hash){
+    auto it = this->file_packs.find(hash);
+    if(it == this->file_packs.end()){
+        return;
+    }
+    shared_file_pack fp = it->second;
+    if(fp->cached){
+        delete[] fp->cached;
+    }
+
 }

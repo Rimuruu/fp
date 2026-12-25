@@ -7,15 +7,15 @@ add_subdirectory(third_party/cxxopts)
 
 
 # --- Library ---
-add_library(fp STATIC
+add_library(fp_lib STATIC
     src/fp.cpp
 )
 
 
-add_library(FilePack::fp ALIAS fp)
-target_include_directories(fp PUBLIC include)
-target_compile_features(fp PUBLIC cxx_std_20)
-target_link_libraries(fp PUBLIC cxxopts::cxxopts)
+add_library(FilePack::fp ALIAS fp_lib)
+target_include_directories(fp_lib PUBLIC include)
+target_compile_features(fp_lib PUBLIC cxx_std_20)
+target_link_libraries(fp_lib PUBLIC cxxopts::cxxopts)
 
 # --- Executable ---
 if(FP_BUILD_APP)
