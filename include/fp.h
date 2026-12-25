@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <cstdint>
 
-#ifndef NDEBUG
+#ifdef FP_ENABLE_LOG
     #define DEBUG_LOG_FP(x) do { std::cout << x; } while (0)
 #else
     #define DEBUG_LOG_FP(x) do { } while (0)

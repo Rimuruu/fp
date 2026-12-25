@@ -3,6 +3,9 @@ project(fp VERSION 1.0.0 LANGUAGES CXX)
 
 # Options: ON only when this is the main project
 option(FP_BUILD_APP   "Build the executable" ${PROJECT_IS_TOP_LEVEL})
+option(FP_ENABLE_LOG "Enable fp debug logs" OFF)
+
+
 add_subdirectory(third_party/cxxopts)
 
 include(GNUInstallDirs)
@@ -15,6 +18,9 @@ add_library(fp_lib STATIC
     src/fp.cpp
 )
 
+if(FP_ENABLE_LOG)
+    target_compile_definitions(fp_lib PUBLIC FP_ENABLE_LOG)
+endif()
 
 add_library(FilePack::fp ALIAS fp_lib)
 target_include_directories(fp_lib PUBLIC 

@@ -10,7 +10,7 @@
 namespace fs = std::filesystem;
 
 
-#ifndef NDEBUG
+#ifndef FP_ENABLE_LOG
     bool fp::QUIET = false;
 #else
     bool fp::QUIET = true;
