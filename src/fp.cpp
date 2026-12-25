@@ -9,6 +9,13 @@
 
 namespace fs = std::filesystem;
 
+
+#ifndef NDEBUG
+    bool fp::QUIET = false;
+#else
+    bool fp::QUIET = true;
+#endif
+
 bool fp::safe_copy(void *dest, std::size_t dest_size, const void *src, std::size_t count) {
     if (count == 0)
         return true;
@@ -36,7 +43,7 @@ bool fp::copy_bytes(std::ifstream &in, std::ofstream &out, std::uint32_t n) {
 
 fp::file_pack::file_pack(std::string file_path, std::string file_name, uint32_t offset)
 {
-    std::cout << "[file_pack] opening: " << file_path << std::endl;
+    QUIET_LOG_FP("[file_pack] opening: " << file_path << std::endl);
 
     std::ifstream file(file_path, std::ios::binary);
     if (!file)
@@ -52,10 +59,10 @@ fp::file_pack::file_pack(std::string file_path, std::string file_name, uint32_t 
     this->file_path = file_path;
     this->file_name = file_name;
 
-    std::cout << "[file_pack] name=" << this->file_name
+    QUIET_LOG_FP( "[file_pack] name=" << this->file_name
               << " hash=" << this->hash
               << " size=" << this->size
-              << " offset=" << this->offset << std::endl;
+              << " offset=" << this->offset );
 }
 
 char* fp::file_pack::serialize(uint32_t* count){
@@ -76,8 +83,8 @@ char* fp::file_pack::serialize(uint32_t* count){
 
     *count = bsize;   // FIX: tell the caller how many bytes to write
 
-    std::cout << "[serialize] " << this->file_name
-              << " name_length=" << fs << " bytes=" << bsize << std::endl;
+    QUIET_LOG_FP( "[serialize] " << this->file_name
+              << " name_length=" << fs << " bytes=" << bsize << std::endl );
     return buffer;
 }
 
@@ -85,8 +92,8 @@ char* fp::file_pack::serialize(uint32_t* count){
 
 void fp::write_pack(std::string folder_path, std::string output_path)
 {
-    std::cout << "[write_pack] folder=" << folder_path
-              << " output=" << output_path << std::endl;
+    QUIET_LOG_FP( "[write_pack] folder=" << folder_path
+              << " output=" << output_path << std::endl);
 
     std::error_code ec;
     const fs::path folder = folder_path;
@@ -104,8 +111,8 @@ void fp::write_pack(std::string folder_path, std::string output_path)
         [](const fs::directory_entry &e)
         { return e.is_regular_file(); });
 
-    std::cout << "[write_pack] file count=" << count
-              << " (written on " << sizeof(count) << " bytes)" << std::endl;
+    QUIET_LOG_FP( "[write_pack] file count=" << count
+              << " (written on " << sizeof(count) << " bytes)" << std::endl);
 
     file.write(reinterpret_cast<const char *>(&count), sizeof(count));
     uint32_t offset = 0;
@@ -121,18 +128,18 @@ void fp::write_pack(std::string folder_path, std::string output_path)
             offset += fp_tmp.size;
             delete[] buffer;
 
-            std::cout << "[header] position=" << file.tellp()
-                      << " next_offset=" << offset << std::endl;
+            QUIET_LOG_FP( "[header] position=" << file.tellp()
+                      << " next_offset=" << offset << std::endl );
         }
     }
 
-    std::cout << "[data] starts at " << file.tellp() << std::endl;
+    QUIET_LOG_FP("[data] starts at " << file.tellp() << std::endl);
 
     for (const auto &fp_temp : file_packs)
     {
         std::ifstream fr(fp_temp.file_path, std::ios::binary);
         if (!fr)
-            std::cout << "[data] CANNOT OPEN " << fp_temp.file_path << std::endl;
+            QUIET_LOG_FP("[data] CANNOT OPEN " << fp_temp.file_path << std::endl);
         fr.seekg(0, fr.end);
         uint32_t fr_size = fr.tellg();
         fr.seekg(0, fr.beg);
@@ -140,16 +147,16 @@ void fp::write_pack(std::string folder_path, std::string output_path)
         if(!fp::copy_bytes(fr, file, fr_size))
             throw std::runtime_error("error while reading file " + fp_temp.file_name );
 
-        std::cout << "[data] " << fp_temp.file_name
+        QUIET_LOG_FP( "[data] " << fp_temp.file_name
                   << " expected=" << fp_temp.size
                   << " read=" << fr.gcount()
-                  << " position=" << file.tellp() << std::endl;
+                  << " position=" << file.tellp() << std::endl );
         fr.close();
 
     }
 
     file.close();
-    std::cout << "[write_pack] " << (file.fail() ? "FAILED" : "done") << std::endl;
+    DEBUG_LOG_FP("[write_pack] " << (file.fail() ? "FAILED" : "done") << std::endl);
 }
 
 
@@ -162,7 +169,7 @@ fp::pack::pack(std::string path): path(path){
         throw std::runtime_error("error while reading file: " + path);
     file.seekg(0, file.end);
     uint32_t size = file.tellg();
-    std::cout << "[pack] file is " << size << " byte(s) " << std::endl;
+    DEBUG_LOG_FP("[pack] file is " << size << " byte(s) " << std::endl);
     file.seekg(0, file.beg);
     if(size == 0)
         throw std::runtime_error("error while reading file: " + path);
@@ -170,7 +177,7 @@ fp::pack::pack(std::string path): path(path){
     file.read(reinterpret_cast<char *>(&this->size),sizeof(uint32_t));
     if(!file)
         throw std::runtime_error("error while reading file: " + path);
-    std::cout << "[pack] file has " << this->size << " asset(s) " << std::endl;
+    DEBUG_LOG_FP("[pack] file has " << this->size << " asset(s) " << std::endl);
     this->file_packs.reserve(this->size);
     for (size_t i = 0; i < this->size; i++)
     {
@@ -178,24 +185,24 @@ fp::pack::pack(std::string path): path(path){
         file.read(reinterpret_cast<char *>(&fp_tmp->hash),sizeof(uint32_t));
         if(!file)
             throw std::runtime_error("error while reading file: " + path);
-        std::cout << "[pack] file with hash " << fp_tmp->hash << std::endl;
+        DEBUG_LOG_FP("[pack] file with hash " << fp_tmp->hash << std::endl);
 
         file.read(reinterpret_cast<char *>(&fp_tmp->size),sizeof(uint32_t));
         if(!file)
             throw std::runtime_error("error while reading file: " + path);
-        std::cout << "[pack] file with size " << fp_tmp->size << std::endl;
+        DEBUG_LOG_FP("[pack] file with size " << fp_tmp->size << std::endl);
 
         file.read(reinterpret_cast<char *>(&fp_tmp->offset),sizeof(uint32_t));
         if(!file)
             throw std::runtime_error("error while reading file: " + path);
-        std::cout << "[pack] file with offset " << fp_tmp->offset << std::endl;
+        DEBUG_LOG_FP("[pack] file with offset " << fp_tmp->offset << std::endl);
 
 
         uint32_t file_name_size = 0;
         file.read(reinterpret_cast<char *>(&file_name_size),sizeof(uint32_t));
         if(!file)
             throw std::runtime_error("error while reading file: " + path);
-        std::cout << "[pack] file with file name size " << file_name_size << std::endl;
+        DEBUG_LOG_FP("[pack] file with file name size " << file_name_size << std::endl);
 
         char * file_name = new char[file_name_size+1]; 
 
@@ -203,7 +210,7 @@ fp::pack::pack(std::string path): path(path){
         file_name[file_name_size] = '\0';
         if(!file)
             throw std::runtime_error("error while reading file: " + path);
-        std::cout << "[pack] file with filename " << file_name << std::endl;
+        DEBUG_LOG_FP("[pack] file with filename " << file_name << std::endl);
 
         fp_tmp->file_name = std::string(file_name);
         delete[] file_name;
@@ -213,12 +220,15 @@ fp::pack::pack(std::string path): path(path){
         
     }
     this->start_offset = file.tellg();
-    std::cout << "[pack] files start at offset " << this->start_offset  << std::endl;
+    DEBUG_LOG_FP("[pack] files start at offset " << this->start_offset << std::endl);
     file.close();
 
 
 
 
+}
+fp::shared_file_pack fp::pack::get_fp(std::string assetName){
+    return get_fp(Fnv1a32(assetName));
 }
 
 fp::shared_file_pack fp::pack::get_fp(uint32_t hash){

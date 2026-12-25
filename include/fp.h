@@ -5,9 +5,17 @@
 #include <unordered_map>
 #include <cstdint>
 
+#ifndef NDEBUG
+    #define DEBUG_LOG_FP(x) do { std::cout << x; } while (0)
+#else
+    #define DEBUG_LOG_FP(x) do { } while (0)
+#endif
+
+#define QUIET_LOG_FP(x) do { if(!fp::QUIET) std::cout << x; } while (0)
+
 namespace fp {
 
-
+extern bool QUIET;
 
 bool safe_copy(void *dest, std::size_t dest_size, const void *src, std::size_t count);
 bool copy_bytes(std::ifstream &in, std::ofstream &out, std::uint32_t n) ;
@@ -43,6 +51,7 @@ struct pack {
     pack(std::string path);
     
     shared_file_pack get_fp(uint32_t hash);
+    shared_file_pack get_fp(std::string assetName);
     void free_fp(uint32_t hash);
  
 

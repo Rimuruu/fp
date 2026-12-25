@@ -7,6 +7,7 @@
 
 namespace fs = std::filesystem;
 
+
 int pack_file(cxxopts::ParseResult args, cxxopts::Options options)
 {
     if (!args.count("input") || !args.count("output"))
@@ -34,10 +35,10 @@ void print_hex(const void *ptr, std::size_t size) {
     const unsigned char *bytes = static_cast<const unsigned char *>(ptr);
 
     for (std::size_t i = 0; i < size; ++i)
-        std::cout << std::hex << std::setw(2) << std::setfill('0')
-                  << static_cast<int>(bytes[i]) << ' ';
+        QUIET_LOG_FP(std::hex << std::setw(2) << std::setfill('0')
+                  << static_cast<int>(bytes[i]) << ' ');
 
-    std::cout << std::dec << '\n';   // back to decimal
+    QUIET_LOG_FP( std::dec << '\n');   // back to decimal
 }
 
 int test_file(cxxopts::ParseResult args, cxxopts::Options options)
@@ -66,7 +67,7 @@ int main(int argc, char **argv)
 {
 
     cxxopts::Options options("fp", "Pack a folder into a file");
-    options.add_options()("t,test", "Test the integrity of a pack")("a,asset", "Asset name for testing ", cxxopts::value<std::string>())("i,input", "Input folder", cxxopts::value<std::string>())("o,output", "Output file", cxxopts::value<std::string>())("h,help", "Show help");
+    options.add_options()("q,quiet", "Non verbose running")("t,test", "Test the integrity of a pack")("a,asset", "Asset name for testing ", cxxopts::value<std::string>())("i,input", "Input folder", cxxopts::value<std::string>())("o,output", "Output file", cxxopts::value<std::string>())("h,help", "Show help");
     options.parse_positional({"input", "output", "asset"});
     options.positional_help("<input> <output>\n  fp --test <input> <asset>");
 
@@ -74,9 +75,13 @@ int main(int argc, char **argv)
     {
         auto args = options.parse(argc, argv);
 
+        if(!args.count("quiet")){
+            fp::QUIET = false;
+        }
+
         if (args.count("help"))
         {
-            std::cout << options.help() << '\n';
+            std::cout << options.help() << std::endl;
             return 0;
         }
 
@@ -92,12 +97,12 @@ int main(int argc, char **argv)
             return test_file(args, options);
         }
         else {
-            std::cout << options.help() << std::endl;
+            std::cout <<options.help() << std::endl;
         }
     }
     catch (const cxxopts::exceptions::exception &e)
     {
-        std::cerr << e.what() << '\n';
+        std::cerr << e.what() << std::endl;
         return 1;
     }
 
