@@ -137,11 +137,14 @@ void fp::write_pack(std::string folder_path, std::string output_path)
         uint32_t fr_size = fr.tellg();
         fr.seekg(0, fr.beg);
 
-        fp::copy_bytes(fr, file, fr_size);
+        if(!fp::copy_bytes(fr, file, fr_size))
+            throw std::runtime_error("error while reading file " + fp_temp.file_name );
+
         std::cout << "[data] " << fp_temp.file_name
                   << " expected=" << fp_temp.size
                   << " read=" << fr.gcount()
                   << " position=" << file.tellp() << std::endl;
+        fr.close();
 
     }
 
