@@ -56,7 +56,7 @@ if (entry) {
 }
 
 // Release a cached asset
-p.free_fp(fp::Fnv1a32("player/sprite.png"));
+p.free_fp("player/sprite.png");
 ```
 
 ### Key types
