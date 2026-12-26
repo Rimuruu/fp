@@ -249,7 +249,7 @@ fp::shared_file_pack fp::pack::get_fp(uint32_t hash){
     if(!file){
         throw std::runtime_error("error while reading file: " + this->path);
     }
-    file.seekg(this->start_offset,file.beg);
+    file.seekg(this->start_offset + fp->offset, file.beg);
     file.read(data,fp->size);
 
     file.close();
