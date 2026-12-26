@@ -77,3 +77,26 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/fpConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/fpConfigVersion.cmake
     DESTINATION ${FP_CMAKE_DIR})
+
+# --- Tests ---
+option(FP_BUILD_TESTS "Build the test suite" ${PROJECT_IS_TOP_LEVEL})
+if(FP_BUILD_TESTS)
+    include(FetchContent)
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.7.1
+    )
+    FetchContent_MakeAvailable(Catch2)
+
+    add_executable(fp_tests
+        tests/test_roundtrip.cpp
+        tests/test_cache.cpp
+        tests/test_format.cpp
+    )
+    target_link_libraries(fp_tests PRIVATE FilePack::fp Catch2::Catch2WithMain)
+    target_include_directories(fp_tests PRIVATE tests)
+
+    include(Catch)
+    catch_discover_tests(fp_tests)
+endif()
