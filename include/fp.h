@@ -53,7 +53,8 @@ struct pack {
     shared_file_pack get_fp(uint32_t hash);
     shared_file_pack get_fp(std::string assetName);
     void free_fp(uint32_t hash);
- 
+    void free_fp(std::string assetName);
+    ~pack();
 
 
 

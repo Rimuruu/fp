@@ -269,3 +269,22 @@ void fp::pack::free_fp(uint32_t hash){
     }
 
 }
+
+
+void fp::pack::free_fp(std::string assetName){
+    this->free_fp(fp::Fnv1a32(assetName));
+
+}
+
+
+fp::pack::~pack(){
+    for (auto& it: this->file_packs) {
+    
+    if(it.second->cached){
+        delete[] it.second->cached;
+        it.second->cached = nullptr;
+    }
+}
+
+
+}
