@@ -18,6 +18,8 @@ add_library(fp_lib STATIC
     src/fp.cpp
 )
 
+set_target_properties(fp_lib PROPERTIES DEBUG_POSTFIX d)
+
 if(FP_ENABLE_LOG)
     target_compile_definitions(fp_lib PUBLIC FP_ENABLE_LOG)
 endif()
@@ -37,15 +39,15 @@ if(FP_BUILD_APP)
     set_target_properties(fp_exe PROPERTIES OUTPUT_NAME fp)
 endif()
 
-install(TARGETS fp_lib fp_exe
-    # remember these targets under the name "fpTargets"
+install(TARGETS fp_lib
     EXPORT fpTargets
-    # executables and Windows .dll files go to bin
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    # shared libraries (.so, .dylib) go to lib
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    # static libraries (.a, .lib) go to lib
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
+if(FP_BUILD_APP)
+    install(TARGETS fp_exe
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()    
 
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
